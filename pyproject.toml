@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "acne-detector"
+version = "0.1.0"
+description = "End-to-end Data Science & Computer Vision system for automated acne lesion detection, classification, severity grading, and skin-tone fairness auditing"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "scikit-learn>=1.3",
+    "opencv-python>=4.8",
+    "pillow>=10.0",
+    "matplotlib>=3.7",
+    "joblib>=1.3",
+    "torch>=2.0",
+    "flask>=2.3",
+]
+
+[project.scripts]
+acne-detector = "acne_detector.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+acne_detector = ["templates/*.html", "static/*"]

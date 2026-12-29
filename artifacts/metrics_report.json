@@ -1,0 +1,313 @@
+{
+  "dataset": {
+    "n_images": 180,
+    "n_train_images": 140,
+    "n_test_images": 40,
+    "n_lesions_total": 1224,
+    "n_lesions_train": 948,
+    "n_lesions_test": 276,
+    "class_distribution": {
+      "comedone": 385,
+      "papule": 453,
+      "pustule": 300,
+      "nodule": 86
+    },
+    "fitzpatrick_distribution": {
+      "Light (I-II)": 79,
+      "Medium (III-IV)": 38,
+      "Deep (V-VI)": 63
+    }
+  },
+  "cv_benchmark": {
+    "LogisticRegression": {
+      "cv_macro_f1_mean": 1.0,
+      "cv_macro_f1_std": 0.0,
+      "cv_balanced_acc_mean": 1.0
+    },
+    "RandomForest": {
+      "cv_macro_f1_mean": 0.9913,
+      "cv_macro_f1_std": 0.0107,
+      "cv_balanced_acc_mean": 0.9866
+    },
+    "HistGradientBoosting": {
+      "cv_macro_f1_mean": 0.9927,
+      "cv_macro_f1_std": 0.011,
+      "cv_balanced_acc_mean": 0.9891
+    }
+  },
+  "selected_tabular_model": "LogisticRegression",
+  "cnn_metrics": {
+    "test_macro_f1": 0.9973,
+    "test_balanced_acc": 0.9972,
+    "test_accuracy": 0.9964
+  },
+  "cnn_history": [
+    {
+      "epoch": 1,
+      "loss": 1.3404,
+      "train_acc": 0.2869
+    },
+    {
+      "epoch": 2,
+      "loss": 1.2601,
+      "train_acc": 0.3534
+    },
+    {
+      "epoch": 3,
+      "loss": 1.1622,
+      "train_acc": 0.461
+    },
+    {
+      "epoch": 4,
+      "loss": 0.9709,
+      "train_acc": 0.5169
+    },
+    {
+      "epoch": 5,
+      "loss": 0.7789,
+      "train_acc": 0.635
+    },
+    {
+      "epoch": 6,
+      "loss": 0.613,
+      "train_acc": 0.7384
+    },
+    {
+      "epoch": 7,
+      "loss": 0.5268,
+      "train_acc": 0.7722
+    },
+    {
+      "epoch": 8,
+      "loss": 0.4294,
+      "train_acc": 0.808
+    },
+    {
+      "epoch": 9,
+      "loss": 0.4082,
+      "train_acc": 0.8449
+    },
+    {
+      "epoch": 10,
+      "loss": 0.3263,
+      "train_acc": 0.8766
+    },
+    {
+      "epoch": 11,
+      "loss": 0.3067,
+      "train_acc": 0.8861
+    },
+    {
+      "epoch": 12,
+      "loss": 0.2644,
+      "train_acc": 0.9124
+    },
+    {
+      "epoch": 13,
+      "loss": 0.2364,
+      "train_acc": 0.9241
+    },
+    {
+      "epoch": 14,
+      "loss": 0.1854,
+      "train_acc": 0.9525
+    },
+    {
+      "epoch": 15,
+      "loss": 0.1672,
+      "train_acc": 0.962
+    },
+    {
+      "epoch": 16,
+      "loss": 0.1521,
+      "train_acc": 0.9631
+    },
+    {
+      "epoch": 17,
+      "loss": 0.1343,
+      "train_acc": 0.9705
+    },
+    {
+      "epoch": 18,
+      "loss": 0.1252,
+      "train_acc": 0.98
+    }
+  ],
+  "hybrid_lesion_test_metrics": {
+    "tabular_only_macro_f1": 1.0,
+    "hybrid_macro_f1": 1.0,
+    "hybrid_balanced_accuracy": 1.0,
+    "hybrid_accuracy": 1.0,
+    "per_class_report": {
+      "comedone": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 90.0
+      },
+      "papule": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 95.0
+      },
+      "pustule": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 71.0
+      },
+      "nodule": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "accuracy": 1.0,
+      "macro avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 276.0
+      },
+      "weighted avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 276.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        90,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        95,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        71,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        20
+      ]
+    ]
+  },
+  "top_features": [
+    {
+      "feature": "center_to_rim_a_ratio",
+      "importance": 0.0645
+    },
+    {
+      "feature": "core_peak_l_diff",
+      "importance": 0.01828
+    },
+    {
+      "feature": "bbox_area",
+      "importance": 0.00865
+    },
+    {
+      "feature": "lab_a_std",
+      "importance": 0.00575
+    },
+    {
+      "feature": "edge_sharpness",
+      "importance": 0.00237
+    },
+    {
+      "feature": "equiv_diameter",
+      "importance": 0.00171
+    },
+    {
+      "feature": "erythema_index",
+      "importance": 0.00118
+    },
+    {
+      "feature": "radial_gradient_mean",
+      "importance": 0.00111
+    },
+    {
+      "feature": "delta_l",
+      "importance": 0.00093
+    },
+    {
+      "feature": "delta_a",
+      "importance": 0.00039
+    },
+    {
+      "feature": "lab_a_mean",
+      "importance": 0.00034
+    },
+    {
+      "feature": "lab_l_mean",
+      "importance": 0.0
+    },
+    {
+      "feature": "lab_b_mean",
+      "importance": 0.0
+    },
+    {
+      "feature": "lab_l_std",
+      "importance": 0.0
+    },
+    {
+      "feature": "lab_b_std",
+      "importance": 0.0
+    }
+  ],
+  "end_to_end_detection_and_grading": {
+    "iou_threshold": 0.4,
+    "n_test_images": 40,
+    "total_gt_lesions": 276,
+    "total_pred_lesions": 250,
+    "true_positives": 227,
+    "false_positives": 23,
+    "false_negatives": 49,
+    "detection_precision": 0.908,
+    "detection_recall": 0.8225,
+    "detection_f1": 0.8631,
+    "mean_matched_iou": 0.7255,
+    "matched_lesion_accuracy": 1.0,
+    "matched_lesion_macro_f1": 1.0,
+    "lesion_count_mae": 0.75,
+    "severity_accuracy": 0.825,
+    "severity_macro_f1": 0.8355,
+    "fairness_by_fitzpatrick": {
+      "Light (I-II)": {
+        "n_images": 19,
+        "detection_precision": 0.9636,
+        "detection_recall": 0.8413,
+        "detection_f1": 0.8983,
+        "severity_accuracy": 0.7895,
+        "count_mae": 0.947
+      },
+      "Medium (III-IV)": {
+        "n_images": 8,
+        "detection_precision": 0.9259,
+        "detection_recall": 0.8772,
+        "detection_f1": 0.9009,
+        "severity_accuracy": 0.875,
+        "count_mae": 0.625
+      },
+      "Deep (V-VI)": {
+        "n_images": 13,
+        "detection_precision": 0.8256,
+        "detection_recall": 0.7634,
+        "detection_f1": 0.7933,
+        "severity_accuracy": 0.8462,
+        "count_mae": 0.538
+      }
+    }
+  }
+}

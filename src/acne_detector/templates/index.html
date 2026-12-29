@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DermVision DS — Automated Acne Detection & Classification</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <span class="badge-tag">DATA SCIENCE &amp; COMPUTER VISION</span>
+        <h1>DermVision DS: Automated Acne Detection &amp; Classification</h1>
+        <p class="subtitle">Multi-colorspace lesion detection, Hybrid ML + PyTorch CNN classification, IGA/GAGS severity grading, and Fitzpatrick skin-tone fairness auditing.</p>
+      </div>
+      <div class="legend">
+        {% for cls in lesion_classes %}
+          <span class="legend-pill" style="border-color: {{ lesion_colors[cls] }}; color: {{ lesion_colors[cls] }}">
+            <span class="dot" style="background: {{ lesion_colors[cls] }}"></span>{{ cls|capitalize }}
+          </span>
+        {% endfor %}
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    {% if report %}
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Detection F1 (IoU &ge; 0.4)</div>
+        <div class="kpi-val">{{ "%.1f"|format(report.end_to_end_detection_and_grading.detection_f1 * 100) }}%</div>
+        <div class="kpi-sub">P: {{ "%.2f"|format(report.end_to_end_detection_and_grading.detection_precision) }} &middot; R: {{ "%.2f"|format(report.end_to_end_detection_and_grading.detection_recall) }} &middot; mIoU: {{ "%.2f"|format(report.end_to_end_detection_and_grading.mean_matched_iou) }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Hybrid Lesion Macro-F1</div>
+        <div class="kpi-val">{{ "%.1f"|format(report.hybrid_lesion_test_metrics.hybrid_macro_f1 * 100) }}%</div>
+        <div class="kpi-sub">{{ report.selected_tabular_model }} + PyTorch CNN</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Severity Grade Accuracy</div>
+        <div class="kpi-val">{{ "%.1f"|format(report.end_to_end_detection_and_grading.severity_accuracy * 100) }}%</div>
+        <div class="kpi-sub">Lesion Count MAE: {{ report.end_to_end_detection_and_grading.lesion_count_mae }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Held-Out Test Scope</div>
+        <div class="kpi-val">{{ report.dataset.n_test_images }} imgs</div>
+        <div class="kpi-sub">{{ report.dataset.n_lesions_total }} total lesions &middot; Grouped by image_id</div>
+      </div>
+    </section>
+    {% else %}
+    <div class="alert">No trained artifacts found yet. Run <code>python -m acne_detector train</code> first.</div>
+    {% endif %}
+
+    <section class="panel analyzer-panel">
+      <div class="panel-header">
+        <h2>Interactive Skin Image Analyzer</h2>
+        <div class="controls-row">
+          <label class="thresh-label">
+            Detector Threshold: <strong id="threshVal">0.28</strong>
+            <input id="threshSlider" type="range" min="0.10" max="0.75" step="0.02" value="0.28" />
+          </label>
+          <label class="upload-btn">
+            Upload Skin Image
+            <input id="imageUpload" type="file" accept="image/*" hidden />
+          </label>
+        </div>
+      </div>
+
+      {% if samples %}
+      <div class="sample-strip">
+        <span class="strip-label">Quick Test Samples:</span>
+        {% for s in samples %}
+          <button class="sample-chip" data-sample="{{ s.filename }}">
+            {{ s.image_id }} &middot; {{ s.severity_grade }} ({{ s.fitzpatrick_group.split(' ')[0] }})
+          </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div id="analysisStatus" class="status-msg">Select a sample above or upload a skin image to run automated detection and classification.</div>
+
+      <div id="analysisResult" class="result-grid hidden">
+        <div class="image-pair">
+          <div class="img-box">
+            <div class="img-title">Input Image</div>
+            <img id="origImg" alt="Original skin input" />
+          </div>
+          <div class="img-box">
+            <div class="img-title">Detected Lesions &amp; Classification Overlay</div>
+            <img id="annotImg" alt="Annotated acne detections" />
+          </div>
+        </div>
+
+        <div class="clinical-summary">
+          <div class="sev-banner">
+            <div>
+              <div class="sev-label">Estimated Clinical Severity (IGA / GAGS)</div>
+              <div id="sevGrade" class="sev-grade">—</div>
+            </div>
+            <div class="sev-meta">
+              <div>Weighted Score: <strong id="sevScore">0</strong></div>
+              <div>Total Lesions: <strong id="totalLesions">0</strong></div>
+              <div>Skin Tone: <strong id="skinTone">—</strong></div>
+            </div>
+          </div>
+
+          <div class="class-counts" id="classCounts"></div>
+
+          <h3>Detected Lesion Biomarkers</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Class</th>
+                  <th>Confidence</th>
+                  <th>Diameter (px)</th>
+                  <th>Erythema Index</th>
+                  <th>Core Peak &Delta;L*</th>
+                </tr>
+              </thead>
+              <tbody id="lesionTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {% if report %}
+    <section class="two-col">
+      <div class="panel">
+        <h2>Model Benchmark (Grouped 5-Fold CV &amp; CNN)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Metric</th>
+              <th>Balanced Acc</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for name, stats in report.cv_benchmark.items() %}
+            <tr>
+              <td>{{ name }}{% if name == report.selected_tabular_model %} <span class="pill-win">Selected</span>{% endif %}</td>
+              <td>{{ "%.3f"|format(stats.cv_macro_f1_mean) }} &plusmn; {{ "%.3f"|format(stats.cv_macro_f1_std) }} (CV F1)</td>
+              <td>{{ "%.3f"|format(stats.cv_balanced_acc_mean) }}</td>
+            </tr>
+            {% endfor %}
+            <tr>
+              <td>PyTorch AcnePatchCNN (32&times;32)</td>
+              <td>{{ "%.3f"|format(report.cnn_metrics.test_macro_f1) }} (Test F1)</td>
+              <td>{{ "%.3f"|format(report.cnn_metrics.test_balanced_acc) }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 class="mt">Fitzpatrick Skin-Tone Fairness Audit</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Fitzpatrick Group</th>
+              <th>Images</th>
+              <th>Det. Recall</th>
+              <th>Det. F1</th>
+              <th>Severity Acc</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tone, fstats in report.end_to_end_detection_and_grading.fairness_by_fitzpatrick.items() %}
+            <tr>
+              <td>{{ tone }}</td>
+              <td>{{ fstats.n_images }}</td>
+              <td>{{ "%.1f"|format(fstats.detection_recall * 100) }}%</td>
+              <td>{{ "%.1f"|format(fstats.detection_f1 * 100) }}%</td>
+              <td>{{ "%.1f"|format(fstats.severity_accuracy * 100) }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>Diagnostic Evaluation Plots</h2>
+        {% if has_plots %}
+          <img class="eval-plot" src="/artifacts/evaluation_plots.png" alt="Evaluation Plots" />
+        {% else %}
+          <p class="subtitle">Plot not available yet.</p>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+  </main>
+
+  <script>
+    const slider = document.getElementById("threshSlider");
+    const threshVal = document.getElementById("threshVal");
+    const statusEl = document.getElementById("analysisStatus");
+    const resultEl = document.getElementById("analysisResult");
+    const uploadEl = document.getElementById("imageUpload");
+
+    const colors = {{ lesion_colors|tojson }};
+
+    slider.addEventListener("input", () => {
+      threshVal.textContent = Number(slider.value).toFixed(2);
+    });
+
+    async function runAnalysis(formData) {
+      formData.append("threshold", slider.value);
+      statusEl.textContent = "Running multi-colorspace detection and hybrid CNN classification...";
+      try {
+        const resp = await fetch("/api/analyze", { method: "POST", body: formData });
+        const data = await resp.json();
+        if (!resp.ok) {
+          statusEl.textContent = "Error: " + (data.error || "Analysis failed");
+          return;
+        }
+        renderResult(data);
+        statusEl.textContent = `Analyzed ${data.source_name}: ${data.total_lesions} lesion(s) detected — ${data.severity_grade} severity.`;
+      } catch (err) {
+        statusEl.textContent = "Request error: " + err.message;
+      }
+    }
+
+    function renderResult(data) {
+      resultEl.classList.remove("hidden");
+      document.getElementById("origImg").src = data.original_data_uri;
+      document.getElementById("annotImg").src = data.annotated_data_uri;
+      const sevEl = document.getElementById("sevGrade");
+      sevEl.textContent = data.severity_grade;
+      sevEl.className = "sev-grade sev-" + data.severity_grade.toLowerCase();
+      document.getElementById("sevScore").textContent = data.weighted_severity_score;
+      document.getElementById("totalLesions").textContent = data.total_lesions;
+      document.getElementById("skinTone").textContent = `${data.skin_tone.fitzpatrick_group} (ITA ${data.skin_tone.ita_deg}°)`;
+
+      const countsWrap = document.getElementById("classCounts");
+      countsWrap.innerHTML = "";
+      for (const [cls, count] of Object.entries(data.counts_by_class)) {
+        const card = document.createElement("div");
+        card.className = "count-pill";
+        card.style.borderTop = `3px solid ${colors[cls] || "#38bdf8"}`;
+        card.innerHTML = `<div class="c-num">${count}</div><div class="c-name">${cls}</div>`;
+        countsWrap.appendChild(card);
+      }
+
+      const tbody = document.getElementById("lesionTableBody");
+      tbody.innerHTML = "";
+      if (!data.detections.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#94a3b8;">No acne lesions detected above threshold.</td></tr>`;
+        return;
+      }
+      for (const d of data.detections) {
+        const tr = document.createElement("tr");
+        const col = colors[d.lesion_class] || "#e2e8f0";
+        tr.innerHTML = `
+          <td>${d.lesion_id}</td>
+          <td><span style="color:${col};font-weight:600;">${d.lesion_class}</span></td>
+          <td>${(d.confidence * 100).toFixed(1)}%</td>
+          <td>${d.key_biomarkers.equiv_diameter_px}</td>
+          <td>${d.key_biomarkers.erythema_index}</td>
+          <td>${d.key_biomarkers.core_peak_l_diff}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    uploadEl.addEventListener("change", () => {
+      if (!uploadEl.files.length) return;
+      const fd = new FormData();
+      fd.append("image", uploadEl.files[0]);
+      runAnalysis(fd);
+    });
+
+    document.querySelectorAll(".sample-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const fd = new FormData();
+        fd.append("sample_filename", btn.dataset.sample);
+        runAnalysis(fd);
+      });
+    });
+
+    // Auto-run first sample if available
+    const firstSample = document.querySelector(".sample-chip");
+    if (firstSample) firstSample.click();
+  </script>
+</body>
+</html>
